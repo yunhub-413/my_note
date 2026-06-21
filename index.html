@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的计划 — 轻量级个人管理</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #f9f7f4;
+  --surface:   #ffffff;
+  --primary:   #7d9b76;
+  --primary-h: #6b8a64;
+  --primary-l: #edf2ec;
+  --accent:    #8a9bae;
+  --accent-l:  #eef2f6;
+  --text:      #3d3d3d;
+  --text-s:    #8a8a8a;
+  --text-xs:   #b8b8b8;
+  --border:    #eae6e0;
+  --border-l:  #f2efe9;
+  --success:   #8aab7f;
+  --danger:    #c4877b;
+  --danger-l:  #f5e8e5;
+  --warning:   #d4a843;
+  --warning-l: #fdf6e8;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,.06);
+  --shadow-lg: 0 4px 20px rgba(0,0,0,.08);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --font:      "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "Cascadia Code", "SF Mono", "Consolas", "Courier New", monospace;
+  --transition: 180ms ease;
+}
+
+html { font-size: 15px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app { max-width: 900px; margin: 0 auto; padding: 0 28px 160px; }
+
+/* 顶部导航 */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 28px;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.header-logo {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+.header-logo span { color: var(--primary); }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* 实时时钟 */
+.header-clock {
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--text);
+  padding: 4px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  min-width: 90px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  letter-spacing: .04em;
+  cursor: default;
+  user-select: none;
+}
+.header-clock .clock-date {
+  font-size: .68rem;
+  font-weight: 400;
+  color: var(--text-s);
+  display: block;
+  letter-spacing: 0;
+}
+
+/* 闹铃开关 */
+.alarm-toggle {
+  font-size: 1.1rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  padding: 6px 10px;
+  transition: all var(--transition);
+  color: var(--text-s);
+  line-height: 1;
+}
+.alarm-toggle:hover { background: var(--border-l); color: var(--text); }
+.alarm-toggle.muted { color: var(--text-xs); }
+.alarm-toggle.active { color: var(--warning); border-color: var(--warning); background: var(--warning-l); }
+
+/* Tab 切换 */
+.nav-tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--border-l);
+  border-radius: var(--radius-md);
+  padding: 3px;
+}
+.nav-tab {
+  padding: 7px 20px;
+  border: none;
+  background: transparent;
+  color: var(--text-s);
+  font-size: .92rem;
+  font-family: var(--font);
+  cursor: pointer;
+  border-radius: 7px;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active {
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeSlide .25s ease; }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 表单面板 */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.panel-title {
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 18px;
+  background: var(--primary);
+  border-radius: 2px;
+}
+
+.form-row { display: flex; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+.form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+.form-group label { font-size: .82rem; color: var(--text-s); font-weight: 500; }
+.form-group input,
+.form-group textarea {
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: .9rem;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  transition: border var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-l);
+  background: var(--surface);
+}
+.form-group textarea { resize: vertical; min-height: 64px; }
+
+.todo-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.todo-row input {
+  flex: 1;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: .85rem;
+  font-family: var(--font);
+  background: var(--bg);
+  outline: none;
+}
+.todo-row input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-l);
+}
+
+/* 按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 18px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: .88rem;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  font-weight: 500;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-h); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text-s);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: var(--border-l); color: var(--text); }
+.btn-sm { padding: 5px 12px; font-size: .8rem; }
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-s);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-size: .9rem;
+  flex-shrink: 0;
+}
+.btn-icon:hover { background: var(--border-l); color: var(--text); }
+.btn-icon.danger:hover { background: var(--danger-l); color: var(--danger); border-color: var(--danger); }
+
+.form-actions { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+
+/* 时间轴 */
+.timeline { position: relative; }
+.timeline-item {
+  display: flex;
+  gap: 16px;
+  padding: 14px 0;
+  position: relative;
+  align-items: flex-start;
+}
+.timeline-time {
+  flex-shrink: 0;
+  width: 80px;
+  text-align: right;
+  padding-top: 2px;
+}
+.timeline-time .time-start {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  font-family: var(--font-mono);
+  letter-spacing: -.02em;
+}
+.timeline-time .time-end {
+  font-size: .78rem;
+  color: var(--text-s);
+  font-family: var(--font-mono);
+  display: block;
+}
+.timeline-dot-wrap {
+  position: relative;
+  flex-shrink: 0;
+  width: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.timeline-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid var(--primary-l);
+  flex-shrink: 0;
+  margin-top: 5px;
+  z-index: 1;
+}
+.timeline-item.completed .timeline-dot { background: var(--success); border-color: #e0ece0; }
+.timeline-line { position: absolute; top: 22px; bottom: -6px; width: 2px; background: var(--border); }
+.timeline-item:last-child .timeline-line { display: none; }
+
+.timeline-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition), border-color var(--transition);
+}
+.timeline-card:hover { box-shadow: var(--shadow-md); }
+.timeline-card .card-name { font-weight: 600; font-size: .95rem; color: var(--text); }
+.timeline-card .card-notes { font-size: .82rem; color: var(--text-s); margin-top: 4px; }
+.timeline-item.completed .timeline-card .card-name { text-decoration: line-through; color: var(--text-s); }
+.timeline-item.completed .timeline-card { opacity: .65; }
+
+.card-actions { display: flex; gap: 4px; margin-top: 10px; align-items: center; }
+.card-todos { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-l); }
+.card-todo-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: .84rem; }
+.card-todo-item input[type="checkbox"] { accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
+.card-todo-item.done span { text-decoration: line-through; color: var(--text-xs); }
+
+/* 学习卡片 */
+.study-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.study-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.study-card:hover { box-shadow: var(--shadow-md); }
+.study-card.completed { opacity: .6; }
+.study-card.completed .study-topic { text-decoration: line-through; }
+.study-topic { font-weight: 600; font-size: 1rem; color: var(--text); }
+.study-meta { display: flex; gap: 16px; font-size: .8rem; color: var(--text-s); }
+.study-meta strong { color: var(--text); font-weight: 600; }
+.study-goal { font-size: .83rem; color: var(--text-s); line-height: 1.5; }
+.study-deadline {
+  font-size: .78rem;
+  color: var(--accent);
+  font-weight: 500;
+  padding: 4px 10px;
+  background: var(--accent-l);
+  border-radius: 20px;
+  display: inline-block;
+  align-self: flex-start;
+}
+
+/* 待办聚合 */
+.todo-group { margin-bottom: 18px; }
+.todo-group-header {
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--text-s);
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-l);
+}
+.todo-group-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition);
+  font-size: .88rem;
+}
+.todo-group-item:hover { background: var(--border-l); }
+.todo-group-item input[type="checkbox"] { accent-color: var(--primary); width: 16px; height: 16px; cursor: pointer; }
+.todo-group-item.done span { text-decoration: line-through; color: var(--text-xs); }
+
+/* 底部快捷栏 */
+.quick-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -2px 12px rgba(0,0,0,.04);
+  z-index: 100;
+}
+.quick-bar-inner { max-width: 900px; margin: 0 auto; padding: 0 28px; }
+.quick-cats { display: flex; gap: 0; padding: 6px 0; }
+.quick-cat {
+  padding: 7px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-s);
+  font-size: .82rem;
+  font-family: var(--font);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+  font-weight: 500;
+}
+.quick-cat:hover { color: var(--text); background: var(--border-l); }
+.quick-cat.active { color: var(--primary); background: var(--primary-l); }
+.quick-items-wrap { overflow: hidden; max-height: 0; transition: max-height var(--transition), padding var(--transition); }
+.quick-items-wrap.open { max-height: 80px; padding-bottom: 8px; }
+.quick-items { display: flex; gap: 8px; flex-wrap: wrap; }
+.quick-item {
+  padding: 5px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: .8rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: all var(--transition);
+  font-family: var(--font);
+  white-space: nowrap;
+}
+.quick-item:hover { background: var(--primary-l); border-color: var(--primary); color: var(--primary); }
+
+/* 空状态 & 徽章 */
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-xs); font-size: .88rem; }
+.empty-state .empty-icon { font-size: 2rem; margin-bottom: 8px; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: .76rem;
+  font-weight: 500;
+}
+.badge-done { background: #e8f0e4; color: var(--success); }
+.badge-pending { background: var(--border-l); color: var(--text-s); }
+
+/* 闹铃高亮动画 */
+.timeline-card.alarm-active {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-l);
+  animation: alarmPulse 2s ease-in-out 3;
+}
+@keyframes alarmPulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--warning-l); }
+  50% { box-shadow: 0 0 0 6px rgba(212,168,67,.3); }
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #fff;
+  padding: 10px 24px;
+  border-radius: var(--radius-md);
+  font-size: .85rem;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+  box-shadow: var(--shadow-lg);
+}
+.toast.show { opacity: 1; }
+
+/* 响应式 */
+@media (max-width: 640px) {
+  .app { padding: 0 14px 160px; }
+  .header { flex-direction: column; gap: 12px; align-items: flex-start; }
+  .form-row { flex-direction: column; }
+  .timeline-time { width: 60px; }
+  .timeline-time .time-start { font-size: .9rem; }
+  .study-grid { grid-template-columns: 1fr; }
+ .header-right { width: 100%; justify-content: space-between; }
+}
+
+/* ============================================================
+   侧边弹幕系统 — 底部浮现，随机姿态，励志短语
+   ============================================================ */
+.danmaku-side {
+  position: fixed;
+  top: 0;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 50;
+  overflow: hidden;
+}
+.danmaku-left {
+  left: 0;
+  width: calc((100vw - 940px) / 2);
+  min-width: 0;
+}
+.danmaku-right {
+  right: 0;
+  width: calc((100vw - 940px) / 2);
+  min-width: 0;
+}
+
+.danmaku-text {
+  position: absolute;
+  white-space: nowrap;
+  font-family: var(--font);
+  font-weight: 500;
+  opacity: 0;
+  animation: danmakuRise var(--dm-duration, 3.5s) ease-in-out forwards;
+  user-select: none;
+  letter-spacing: .03em;
+  filter: blur(0.3px);
+}
+
+@keyframes danmakuRise {
+  0%   { opacity: 0;   transform: translateY(36px) rotate(var(--dm-rotate, 0deg)) scale(0.92); }
+  12%  { opacity: 0.55; }
+  25%  { opacity: 0.8;  transform: translateY(0) rotate(var(--dm-rotate, 0deg)) scale(1); }
+  70%  { opacity: 0.75; }
+  100% { opacity: 0;   transform: translateY(-14px) rotate(var(--dm-rotate, 0deg)) scale(0.96); }
+}
+
+/* 窄屏隐藏弹幕（保证不影响主内容区） */
+@media (max-width: 1100px) {
+  .danmaku-side { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="header">
+    <div class="header-logo">🌿 我的<span>计划</span></div>
+    <div class="header-right">
+      <div class="header-clock" id="clockDisplay">
+        <span id="clockTime">--:--</span>
+        <span class="clock-date" id="clockDate">----/--/--</span>
+      </div>
+      <button class="alarm-toggle" id="alarmToggle" title="语音闹铃开关">🔔</button>
+    </div>
+    <nav class="nav-tabs" id="navTabs">
+      <button class="nav-tab active" data-tab="schedule">作息计划</button>
+      <button class="nav-tab" data-tab="study">学习计划</button>
+      <button class="nav-tab" data-tab="todos">待办列表</button>
+    </nav>
+  </header>
+
+  <!-- Tab 1: 作息计划 -->
+  <section class="tab-content active" id="tab-schedule">
+    <div class="panel" id="scheduleFormPanel">
+      <div class="panel-title" id="scheduleFormTitle">新建作息项目</div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2"><label>项目名称</label><input type="text" id="sName" placeholder="例如：晨间阅读"></div>
+        <div class="form-group"><label>开始时间</label><input type="time" id="sStart"></div>
+        <div class="form-group"><label>结束时间</label><input type="time" id="sEnd"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:3"><label>备注说明</label><textarea id="sNotes" rows="2" placeholder="补充说明（选填）"></textarea></div>
+      </div>
+      <div style="margin-bottom:6px">
+        <label style="font-size:.82rem;color:var(--text-s);font-weight:500;">待办子项</label>
+        <div id="sTodoList"></div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:4px" id="btnAddSTodo">＋ 添加待办</button>
+      </div>
+      <div class="form-actions">
+        <input type="hidden" id="sEditId" value="">
+        <button class="btn btn-ghost btn-sm" id="sCancelBtn" style="display:none">取消编辑</button>
+        <button class="btn btn-primary" id="btnSaveSchedule">保存作息</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">时间轴</div>
+      <div class="timeline" id="scheduleTimeline"></div>
+    </div>
+  </section>
+
+  <!-- Tab 2: 学习计划 -->
+  <section class="tab-content" id="tab-study">
+    <div class="panel" id="studyFormPanel">
+      <div class="panel-title" id="studyFormTitle">新建学习计划</div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2"><label>学习主题</label><input type="text" id="stTopic" placeholder="例如：数据结构与算法"></div>
+        <div class="form-group"><label>预计时长</label><input type="text" id="stDuration" placeholder="例如：90分钟/天"></div>
+        <div class="form-group"><label>完成节点</label><input type="date" id="stDeadline"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:3"><label>目标内容</label><textarea id="stGoal" rows="2" placeholder="描述学习目标与预期成果（选填）"></textarea></div>
+      </div>
+      <div style="margin-bottom:6px">
+        <label style="font-size:.82rem;color:var(--text-s);font-weight:500;">待办子项</label>
+        <div id="stTodoList"></div>
+        <button class="btn btn-ghost btn-sm" style="margin-top:4px" id="btnAddStTodo">＋ 添加待办</button>
+      </div>
+      <div class="form-actions">
+        <input type="hidden" id="stEditId" value="">
+        <button class="btn btn-ghost btn-sm" id="stCancelBtn" style="display:none">取消编辑</button>
+        <button class="btn btn-primary" id="btnSaveStudy">保存学习计划</button>
+      </div>
+    </div>
+    <div class="study-grid" id="studyGrid"></div>
+  </section>
+
+  <!-- Tab 3: 待办列表 -->
+  <section class="tab-content" id="tab-todos">
+    <div class="panel"><div class="panel-title">全部待办</div><div id="aggregatedTodos"></div></div>
+  </section>
+</div>
+
+<!-- 底部快捷推荐区 -->
+<aside class="quick-bar" id="quickBar">
+  <div class="quick-bar-inner">
+    <div class="quick-cats" id="quickCats"></div>
+    <div class="quick-items-wrap" id="quickItemsWrap"><div class="quick-items" id="quickItems"></div></div>
+</div>
+</aside>
+
+<!-- 侧边弹幕容器 — 左右两侧各一个 -->
+<div class="danmaku-side danmaku-left"></div>
+<div class="danmaku-side danmaku-right"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   数据层 — localStorage 持久化
+   ============================================================ */
+var STORAGE_KEY = "my_plan_data_v1";
+var ALARM_KEY = "my_plan_alarm_v2";
+
+function loadData() {
+  try { var r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {}
+  return { schedules: [], studyPlans: [] };
+}
+function saveData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+function loadAlarmState() {
+  try { var r = localStorage.getItem(ALARM_KEY); if (r) return JSON.parse(r); } catch (e) {}
+  return { muted: false, triggered: {} };
+}
+function saveAlarmState(s) { localStorage.setItem(ALARM_KEY, JSON.stringify(s)); }
+
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+var appData = loadData();
+var alarmState = loadAlarmState();
+var currentTab = "schedule";
+var activeQuickCat = null;
+
+/* ============================================================
+   快捷模板
+   ============================================================ */
+var quickTemplates = {
+  study: { label: "学习", items: [
+    { name: "背单词", detail: "30分钟", type: "study" },
+    { name: "刷题练习", detail: "60分钟", type: "study" },
+    { name: "阅读专业书", detail: "45分钟", type: "study" },
+    { name: "看教学视频", detail: "40分钟", type: "study" },
+    { name: "整理笔记", detail: "30分钟", type: "study" },
+    { name: "复习当日内容", detail: "30分钟", type: "study" }
+  ]},
+  routine: { label: "作息", items: [
+    { name: "起床", detail: "07:00", type: "schedule" },
+    { name: "早餐", detail: "07:30", type: "schedule" },
+    { name: "午休", detail: "12:30", type: "schedule" },
+    { name: "晚餐", detail: "18:30", type: "schedule" },
+    { name: "洗漱", detail: "22:00", type: "schedule" },
+    { name: "睡觉", detail: "23:00", type: "schedule" }
+  ]},
+  exercise: { label: "运动", items: [
+    { name: "晨跑", detail: "30分钟", type: "schedule" },
+    { name: "瑜伽拉伸", detail: "20分钟", type: "schedule" },
+    { name: "力量训练", detail: "45分钟", type: "schedule" },
+    { name: "散步", detail: "30分钟", type: "schedule" },
+    { name: "跳绳", detail: "15分钟", type: "schedule" }
+  ]},
+  chores: { label: "日常", items: [
+    { name: "整理房间", detail: "20分钟", type: "todo" },
+    { name: "洗衣服", detail: "40分钟", type: "todo" },
+    { name: "采购日用品", detail: "60分钟", type: "todo" },
+    { name: "缴费处理", detail: "20分钟", type: "todo" },
+    { name: "邮件处理", detail: "15分钟", type: "todo" }
+  ]},
+  leisure: { label: "休闲", items: [
+    { name: "听音乐", detail: "30分钟", type: "schedule" },
+    { name: "看剧/电影", detail: "90分钟", type: "schedule" },
+    { name: "冥想", detail: "15分钟", type: "schedule" },
+    { name: "社交聊天", detail: "30分钟", type: "schedule" },
+    { name: "户外散步", detail: "45分钟", type: "schedule" }
+  ]}
+};
+
+/* ============================================================
+   工具函数
+   ============================================================ */
+function $sel(s) { return document.querySelector(s); }
+function $$sel(s) { return document.querySelectorAll(s); }
+
+var toastTimer;
+function showToast(msg) {
+  var el = $sel("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { el.classList.remove("show"); }, 1800);
+}
+function escHtml(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+/* ============================================================
+   实时时钟
+   ============================================================ */
+function updateClock() {
+  var n = new Date();
+  $sel("#clockTime").textContent =
+    String(n.getHours()).padStart(2,"0") + ":" +
+    String(n.getMinutes()).padStart(2,"0") + ":" +
+    String(n.getSeconds()).padStart(2,"0");
+  $sel("#clockDate").textContent =
+    n.getFullYear() + "/" +
+    String(n.getMonth()+1).padStart(2,"0") + "/" +
+    String(n.getDate()).padStart(2,"0");
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ============================================================
+   语音闹铃系统
+   ============================================================ */
+function initAlarmUI() {
+  $sel("#alarmToggle").textContent = alarmState.muted ? "🔕" : "🔔";
+  $sel("#alarmToggle").classList.toggle("muted", alarmState.muted);
+}
+
+$sel("#alarmToggle").addEventListener("click", function() {
+  alarmState.muted = !alarmState.muted;
+  saveAlarmState(alarmState);
+  initAlarmUI();
+  showToast(alarmState.muted ? "语音闹铃已关闭" : "语音闹铃已开启");
+  if (alarmState.muted) {
+    $$sel(".timeline-card.alarm-active").forEach(function(el) { el.classList.remove("alarm-active"); });
+  }
+});
+
+function speakAlarm(text) {
+  if (alarmState.muted) return;
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-CN";
+  u.rate = 1.1;
+  u.pitch = 1.05;
+  u.volume = 0.85;
+  var voices = window.speechSynthesis.getVoices();
+  if (voices.length) {
+    var zv = voices.find(function(v) { return v.lang.startsWith("zh"); });
+    if (zv) u.voice = zv;
+  }
+  window.speechSynthesis.speak(u);
+}
+
+var alarmTimer = null;
+var lastAlarmMinute = "";
+
+function checkAlarms() {
+  if (alarmState.muted) return;
+  var n = new Date();
+  var ts = String(n.getHours()).padStart(2,"0") + ":" + String(n.getMinutes()).padStart(2,"0");
+  var ds = n.getFullYear() + "-" + String(n.getMonth()+1).padStart(2,"0") + "-" + String(n.getDate()).padStart(2,"0");
+  if (ts === lastAlarmMinute) return;
+  lastAlarmMinute = ts;
+
+  appData.schedules.forEach(function(s) {
+    if (s.completed) return;
+    if (s.startTime !== ts) return;
+    var key = ds + "_" + s.id;
+    if (!alarmState.triggered[key]) {
+      alarmState.triggered[key] = true;
+      speakAlarm("叮咚！现在是" + s.name + "的时间了");
+      var card = $sel("#scheduleTimeline [data-schedule-id='" + s.id + "'] .timeline-card");
+      if (card) { card.classList.add("alarm-active"); setTimeout(function() { card.classList.remove("alarm-active"); }, 6000); }
+      saveAlarmState(alarmState);
+    }
+  });
+
+  if (ts === "00:00") { alarmState.triggered = {}; saveAlarmState(alarmState); }
+}
+
+function startAlarmCheck() {
+  if (alarmTimer) clearInterval(alarmTimer);
+  alarmTimer = setInterval(checkAlarms, 30000);
+  checkAlarms();
+}
+
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
+}
+
+/* ============================================================
+   Tab 切换
+   ============================================================ */
+function switchTab(tab) {
+  currentTab = tab;
+  $$sel(".nav-tab").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tab); });
+  $$sel(".tab-content").forEach(function(s) { s.classList.toggle("active", s.id === "tab-" + tab); });
+  if (tab === "schedule") renderScheduleTimeline();
+  if (tab === "study") renderStudyGrid();
+  if (tab === "todos") renderAggregatedTodos();
+  closeQuickItems();
+}
+
+$sel("#navTabs").addEventListener("click", function(e) {
+  var b = e.target.closest(".nav-tab");
+  if (b) switchTab(b.dataset.tab);
+});
+
+/* ============================================================
+   待办行
+   ============================================================ */
+var sTodoC = 0, stTodoC = 0;
+
+function addScheduleTodoRow(text) {
+  text = text || ""; sTodoC++;
+  var d = document.createElement("div"); d.className = "todo-row";
+  d.innerHTML = '<input type="text" placeholder="待办内容" value="' + escHtml(text) + '" data-todo-id="' + sTodoC + '">' +
+    '<button class="btn-icon danger" title="删除" data-action="remove-todo-row">×</button>';
+  $sel("#sTodoList").appendChild(d);
+}
+
+function addStudyTodoRow(text) {
+  text = text || ""; stTodoC++;
+  var d = document.createElement("div"); d.className = "todo-row";
+  d.innerHTML = '<input type="text" placeholder="待办内容" value="' + escHtml(text) + '" data-todo-id="' + stTodoC + '">' +
+    '<button class="btn-icon danger" title="删除" data-action="remove-todo-row">×</button>';
+  $sel("#stTodoList").appendChild(d);
+}
+
+document.addEventListener("click", function(e) {
+  var btn = e.target.closest("[data-action='remove-todo-row']");
+  if (btn) btn.parentElement.remove();
+});
+
+function collectTodos(cid) {
+  var rows = document.querySelectorAll("#" + cid + " .todo-row input");
+  var r = [];
+  rows.forEach(function(inp) { var t = inp.value.trim(); if (t) r.push({ id: inp.dataset.todoId || genId(), text: t, done: false }); });
+  return r;
+}
+
+$sel("#btnAddSTodo").addEventListener("click", function() { addScheduleTodoRow(); });
+$sel("#btnAddStTodo").addEventListener("click", function() { addStudyTodoRow(); });
+
+/* ============================================================
+   作息 CRUD
+   ============================================================ */
+function saveSchedule() {
+  var nm = $sel("#sName").value.trim();
+  var st = $sel("#sStart").value;
+  var en = $sel("#sEnd").value;
+  var nt = $sel("#sNotes").value.trim();
+  var eid = $sel("#sEditId").value;
+  var tds = collectTodos("sTodoList");
+  if (!nm) { showToast("请输入项目名称"); return; }
+  if (!st || !en) { showToast("请选择开始和结束时间"); return; }
+
+  if (eid) {
+    var ex = appData.schedules.find(function(s) { return s.id === eid; });
+    if (ex) {
+      ex.name = nm; ex.startTime = st; ex.endTime = en; ex.notes = nt;
+      ex.todos = tds.map(function(nt2) {
+        var old = ex.todos.find(function(t) { return t.id === nt2.id || t.text === nt2.text; });
+        return old ? { id: nt2.id, text: nt2.text, done: old.done } : nt2;
+      });
+    }
+  } else {
+    appData.schedules.push({ id: genId(), name: nm, startTime: st, endTime: en, notes: nt, todos: tds, completed: false, createdAt: new Date().toISOString() });
+  }
+  saveData(appData);
+  resetScheduleForm();
+  renderScheduleTimeline();
+  showToast(eid ? "作息已更新" : "作息已添加");
+}
+
+function resetScheduleForm() {
+  $sel("#sName").value = ""; $sel("#sStart").value = ""; $sel("#sEnd").value = "";
+  $sel("#sNotes").value = ""; $sel("#sEditId").value = ""; $sel("#sTodoList").innerHTML = "";
+  $sel("#scheduleFormTitle").textContent = "新建作息项目"; $sel("#sCancelBtn").style.display = "none";
+}
+
+function editSchedule(id) {
+  var s = appData.schedules.find(function(x) { return x.id === id; });
+  if (!s) return;
+  $sel("#sName").value = s.name; $sel("#sStart").value = s.startTime;
+  $sel("#sEnd").value = s.endTime; $sel("#sNotes").value = s.notes || "";
+  $sel("#sEditId").value = s.id; $sel("#scheduleFormTitle").textContent = "编辑作息项目";
+  $sel("#sCancelBtn").style.display = "inline-flex";
+  $sel("#sTodoList").innerHTML = ""; s.todos.forEach(function(t) { addScheduleTodoRow(t.text); });
+  $sel("#scheduleFormPanel").scrollIntoView({ behavior: "smooth" });
+}
+
+$sel("#sCancelBtn").addEventListener("click", resetScheduleForm);
+$sel("#btnSaveSchedule").addEventListener("click", saveSchedule);
+
+function deleteSchedule(id) {
+  if (!confirm("确认删除该作息项目？")) return;
+  appData.schedules = appData.schedules.filter(function(s) { return s.id !== id; });
+  saveData(appData); renderScheduleTimeline(); showToast("作息已删除");
+}
+
+function toggleScheduleComplete(id) {
+  var s = appData.schedules.find(function(x) { return x.id === id; });
+  if (s) { s.completed = !s.completed; saveData(appData); renderScheduleTimeline(); }
+}
+
+function toggleScheduleTodo(sid, tid) {
+  var s = appData.schedules.find(function(x) { return x.id === sid; });
+  if (!s) return; var t = s.todos.find(function(x) { return x.id === tid; });
+  if (t) { t.done = !t.done; saveData(appData); renderScheduleTimeline(); }
+}
+
+function renderScheduleTimeline() {
+  var c = $sel("#scheduleTimeline");
+  var sorted = appData.schedules.slice().sort(function(a, b) { return a.startTime.localeCompare(b.startTime); });
+  if (!sorted.length) {
+    c.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div>暂无作息计划<br>使用上方表单或底部快捷模板添加</div>';
+    return;
+  }
+  c.innerHTML = '<div class="timeline">' + sorted.map(function(s, i) {
+    var last = i === sorted.length - 1;
+    var cls = s.completed ? "timeline-item completed" : "timeline-item";
+    var tds = s.todos.length ? '<div class="card-todos">' + s.todos.map(function(t) {
+      return '<div class="card-todo-item' + (t.done ? " done" : "") + '">' +
+        '<input type="checkbox"' + (t.done ? " checked" : "") + ' data-source="schedule" data-item-id="' + s.id + '" data-todo-id="' + t.id + '">' +
+        '<span>' + escHtml(t.text) + '</span></div>';
+    }).join("") + '</div>' : "";
+    return '<div class="' + cls + '" data-schedule-id="' + s.id + '">' +
+      '<div class="timeline-time"><span class="time-start">' + s.startTime + '</span><span class="time-end">→ ' + s.endTime + '</span></div>' +
+      '<div class="timeline-dot-wrap"><div class="timeline-dot"></div>' + (last ? "" : '<div class="timeline-line"></div>') + '</div>' +
+      '<div class="timeline-card">' +
+        '<div class="card-name">' + escHtml(s.name) + '</div>' +
+        (s.notes ? '<div class="card-notes">' + escHtml(s.notes) + '</div>' : "") + tds +
+        '<div class="card-actions">' +
+          '<button class="btn-icon" title="' + (s.completed ? "标记未完成" : "标记完成") + '" data-action="toggle-schedule-complete" data-schedule-id="' + s.id + '">' + (s.completed ? "↩" : "✓") + '</button>' +
+          '<button class="btn-icon" title="编辑" data-action="edit-schedule" data-schedule-id="' + s.id + '">✎</button>' +
+          '<button class="btn-icon danger" title="删除" data-action="delete-schedule" data-schedule-id="' + s.id + '">×</button>' +
+          (s.completed ? '<span class="badge badge-done">已完成</span>' : "") +
+        '</div>' +
+      '</div></div>';
+  }).join("") + '</div>';
+}
+
+/* ============================================================
+   学习计划 CRUD
+   ============================================================ */
+function saveStudy() {
+  var tp = $sel("#stTopic").value.trim();
+  var dr = $sel("#stDuration").value.trim();
+  var dl = $sel("#stDeadline").value;
+  var gl = $sel("#stGoal").value.trim();
+  var eid = $sel("#stEditId").value;
+  var tds = collectTodos("stTodoList");
+  if (!tp) { showToast("请输入学习主题"); return; }
+
+  if (eid) {
+    var ex = appData.studyPlans.find(function(s) { return s.id === eid; });
+    if (ex) {
+      ex.topic = tp; ex.duration = dr; ex.deadline = dl; ex.goal = gl;
+      ex.todos = tds.map(function(nt) {
+        var old = ex.todos.find(function(t) { return t.id === nt.id || t.text === nt.text; });
+        return old ? { id: nt.id, text: nt.text, done: old.done } : nt;
+      });
+    }
+  } else {
+    appData.studyPlans.push({ id: genId(), topic: tp, duration: dr, deadline: dl, goal: gl, todos: tds, completed: false, createdAt: new Date().toISOString() });
+  }
+  saveData(appData);
+  resetStudyForm();
+  renderStudyGrid();
+  showToast(eid ? "学习计划已更新" : "学习计划已添加");
+}
+
+function resetStudyForm() {
+  $sel("#stTopic").value = ""; $sel("#stDuration").value = ""; $sel("#stDeadline").value = "";
+  $sel("#stGoal").value = ""; $sel("#stEditId").value = ""; $sel("#stTodoList").innerHTML = "";
+  $sel("#studyFormTitle").textContent = "新建学习计划"; $sel("#stCancelBtn").style.display = "none";
+}
+
+function editStudy(id) {
+  var s = appData.studyPlans.find(function(x) { return x.id === id; });
+  if (!s) return;
+  $sel("#stTopic").value = s.topic; $sel("#stDuration").value = s.duration || "";
+  $sel("#stDeadline").value = s.deadline || ""; $sel("#stGoal").value = s.goal || "";
+  $sel("#stEditId").value = s.id; $sel("#studyFormTitle").textContent = "编辑学习计划";
+  $sel("#stCancelBtn").style.display = "inline-flex";
+  $sel("#stTodoList").innerHTML = ""; s.todos.forEach(function(t) { addStudyTodoRow(t.text); });
+  $sel("#studyFormPanel").scrollIntoView({ behavior: "smooth" });
+}
+
+$sel("#stCancelBtn").addEventListener("click", resetStudyForm);
+$sel("#btnSaveStudy").addEventListener("click", saveStudy);
+
+function deleteStudy(id) {
+  if (!confirm("确认删除该学习计划？")) return;
+  appData.studyPlans = appData.studyPlans.filter(function(s) { return s.id !== id; });
+  saveData(appData); renderStudyGrid(); showToast("学习计划已删除");
+}
+
+function toggleStudyComplete(id) {
+  var s = appData.studyPlans.find(function(x) { return x.id === id; });
+  if (s) { s.completed = !s.completed; saveData(appData); renderStudyGrid(); }
+}
+
+function toggleStudyTodo(sid, tid) {
+  var s = appData.studyPlans.find(function(x) { return x.id === sid; });
+  if (!s) return; var t = s.todos.find(function(x) { return x.id === tid; });
+  if (t) { t.done = !t.done; saveData(appData); renderStudyGrid(); }
+}
+
+function renderStudyGrid() {
+  var c = $sel("#studyGrid");
+  if (!appData.studyPlans.length) {
+    c.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📖</div>暂无学习计划<br>使用上方表单或底部快捷模板添加</div>';
+    return;
+  }
+  c.innerHTML = appData.studyPlans.map(function(s) {
+    var dn = s.todos.filter(function(t) { return t.done; }).length;
+    var tn = s.todos.length;
+    var tds = s.todos.length ? '<div class="card-todos">' + s.todos.map(function(t) {
+      return '<div class="card-todo-item' + (t.done ? " done" : "") + '">' +
+        '<input type="checkbox"' + (t.done ? " checked" : "") + ' data-source="study" data-item-id="' + s.id + '" data-todo-id="' + t.id + '">' +
+        '<span>' + escHtml(t.text) + '</span></div>';
+    }).join("") + '</div>' : "";
+    return '<div class="study-card' + (s.completed ? " completed" : "") + '">' +
+      '<div class="study-topic">' + escHtml(s.topic) + '</div>' +
+      (s.duration || s.deadline ? '<div class="study-meta">' +
+        (s.duration ? '<span>⏱ <strong>' + escHtml(s.duration) + '</strong></span>' : "") +
+        (s.deadline ? '<span>📅 <strong>' + s.deadline + '</strong></span>' : "") + '</div>' : "") +
+      (s.goal ? '<div class="study-goal">' + escHtml(s.goal) + '</div>' : "") +
+      (s.deadline ? '<span class="study-deadline">截止: ' + s.deadline + '</span>' : "") +
+      (tn ? '<span class="badge' + (dn === tn ? " badge-done" : " badge-pending") + '">待办 ' + dn + "/" + tn + '</span>' : "") +
+      tds +
+      '<div class="card-actions">' +
+        '<button class="btn-icon" title="' + (s.completed ? "标记未完成" : "标记完成") + '" data-action="toggle-study-complete" data-study-id="' + s.id + '">' + (s.completed ? "↩" : "✓") + '</button>' +
+        '<button class="btn-icon" title="编辑" data-action="edit-study" data-study-id="' + s.id + '">✎</button>' +
+        '<button class="btn-icon danger" title="删除" data-action="delete-study" data-study-id="' + s.id + '">×</button>' +
+      '</div></div>';
+  }).join("");
+}
+
+/* ============================================================
+   全局事件委托
+   ============================================================ */
+document.addEventListener("change", function(e) {
+  var cb = e.target.closest("input[type='checkbox']");
+  if (!cb) return;
+  var src = cb.dataset.source, iid = cb.dataset.itemId, tid = cb.dataset.todoId;
+  if (src === "schedule" && iid && tid) toggleScheduleTodo(iid, tid);
+  else if (src === "study" && iid && tid) toggleStudyTodo(iid, tid);
+  else if (src === "aggregated") toggleAggregatedTodo(cb.dataset.subSource, iid, tid);
+});
+
+document.addEventListener("click", function(e) {
+  var btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  var a = btn.dataset.action;
+  switch (a) {
+    case "toggle-schedule-complete": toggleScheduleComplete(btn.dataset.scheduleId); break;
+    case "edit-schedule": editSchedule(btn.dataset.scheduleId); break;
+    case "delete-schedule": deleteSchedule(btn.dataset.scheduleId); break;
+    case "toggle-study-complete": toggleStudyComplete(btn.dataset.studyId); break;
+    case "edit-study": editStudy(btn.dataset.studyId); break;
+    case "delete-study": deleteStudy(btn.dataset.studyId); break;
+  }
+});
+
+/* ============================================================
+   待办聚合
+   ============================================================ */
+function toggleAggregatedTodo(src, iid, tid) {
+  var lst = src === "schedule" ? appData.schedules : appData.studyPlans;
+  var item = lst.find(function(x) { return x.id === iid; });
+  if (!item) return;
+  var t = item.todos.find(function(x) { return x.id === tid; });
+  if (t) { t.done = !t.done; saveData(appData); renderAggregatedTodos(); }
+}
+
+function renderAggregatedTodos() {
+  var c = $sel("#aggregatedTodos"), h = "";
+  appData.schedules.forEach(function(s) {
+    if (!s.todos.length) return;
+    h += '<div class="todo-group"><div class="todo-group-header">⏰ ' + escHtml(s.name) + ' (' + s.startTime + '-' + s.endTime + ')</div>';
+    s.todos.forEach(function(t) {
+      h += '<div class="todo-group-item' + (t.done ? " done" : "") + '"><input type="checkbox"' + (t.done ? " checked" : "") +
+        ' data-source="aggregated" data-sub-source="schedule" data-item-id="' + s.id + '" data-todo-id="' + t.id + '">' +
+        '<span>' + escHtml(t.text) + '</span></div>';
+    });
+    h += '</div>';
+  });
+  appData.studyPlans.forEach(function(s) {
+    if (!s.todos.length) return;
+    h += '<div class="todo-group"><div class="todo-group-header">📖 ' + escHtml(s.topic) + '</div>';
+    s.todos.forEach(function(t) {
+      h += '<div class="todo-group-item' + (t.done ? " done" : "") + '"><input type="checkbox"' + (t.done ? " checked" : "") +
+        ' data-source="aggregated" data-sub-source="study" data-item-id="' + s.id + '" data-todo-id="' + t.id + '">' +
+        '<span>' + escHtml(t.text) + '</span></div>';
+    });
+    h += '</div>';
+  });
+  c.innerHTML = h || '<div class="empty-state"><div class="empty-icon">✅</div>暂无待办事项<br>在作息或学习计划中添加待办子项</div>';
+}
+
+/* ============================================================
+   底部快捷栏
+   ============================================================ */
+function buildQuickBar() {
+  var ce = $sel("#quickCats"), ie = $sel("#quickItems"), we = $sel("#quickItemsWrap");
+  ce.innerHTML = Object.keys(quickTemplates).map(function(k) {
+    return '<button class="quick-cat" data-cat="' + k + '">' + quickTemplates[k].label + '</button>';
+  }).join("");
+
+  ce.addEventListener("click", function(e) {
+    var b = e.target.closest(".quick-cat"); if (!b) return;
+    var cat = b.dataset.cat;
+    if (activeQuickCat === cat) { closeQuickItems(); return; }
+    activeQuickCat = cat;
+    $$sel(".quick-cat").forEach(function(x) { x.classList.toggle("active", x.dataset.cat === cat); });
+    var t = quickTemplates[cat];
+    ie.innerHTML = t.items.map(function(it) {
+      return '<button class="quick-item" data-type="' + it.type + '" data-name="' + escHtml(it.name) + '" data-detail="' + escHtml(it.detail) + '">' + escHtml(it.name) + " · " + escHtml(it.detail) + '</button>';
+    }).join("");
+    we.classList.add("open");
+  });
+
+  ie.addEventListener("click", function(e) {
+    var b = e.target.closest(".quick-item"); if (!b) return;
+    var tp = b.dataset.type, nm = b.dataset.name, dt = b.dataset.detail;
+    if (tp === "study") { switchTab("study"); $sel("#stTopic").value = nm; $sel("#stDuration").value = dt; $sel("#stTopic").focus(); }
+    else if (tp === "schedule") { switchTab("schedule"); $sel("#sName").value = nm; if (/^\d{2}:\d{2}$/.test(dt)) $sel("#sStart").value = dt; $sel("#sName").focus(); }
+    else if (tp === "todo") { if (currentTab === "schedule") addScheduleTodoRow(nm); else if (currentTab === "study") addStudyTodoRow(nm); else { switchTab("schedule"); addScheduleTodoRow(nm); } }
+    showToast("已添加: " + nm);
+  });
+}
+
+function closeQuickItems() {
+  activeQuickCat = null;
+  $$sel(".quick-cat").forEach(function(b) { b.classList.remove("active"); });
+  $sel("#quickItemsWrap").classList.remove("open");
+}
+
+/* ============================================================
+   初始化
+   ============================================================ */
+function init() {
+  buildQuickBar();
+  renderScheduleTimeline();
+  renderStudyGrid();
+  initAlarmUI();
+  startAlarmCheck();
+}
+init();
+
+/* ============================================================
+   侧边弹幕系统 — 底部浮现励志短语
+   ============================================================ */
+var danmakuPhrases = [
+  "天道酬勤", "厚积薄发", "水滴石穿", "持之以恒",
+  "心之所向", "行则将至", "未来可期", "不负韶华",
+  "向阳而生", "静待花开", "日拱一卒", "功不唐捐",
+  "自律即自由", "每天进步一点点", "坚持就是胜利",
+  "相信自己", "勇往直前", "乘风破浪", "砥砺前行",
+  "学无止境", "知行合一", "脚踏实地", "仰望星空",
+  "做最好的自己", "越努力越幸运", "今天元气满满",
+  "你若盛开蝴蝶自来", "不念过往不畏将来",
+  "人生没有白走的路", "每一步都算数",
+  "心若向阳无畏悲伤", "慢慢来比较快",
+  "热爱可抵岁月漫长", "彼方尚有荣光在"
+];
+
+var danmakuColors = [
+  "#7d9b76", "#8a9bae", "#b8a089", "#9b8aae",
+  "#8aae9b", "#ae9b8a", "#7d9bb8", "#b89b7d",
+  "#9b7d8a", "#8a7d9b", "#6b9b76", "#9b8a7d",
+  "#a0898a", "#89a08a", "#8a89a0", "#a08a89"
+];
+
+var danmakuSpawnTimer = null;
+var danmakuGuaranteeTimer = null;
+var danmakuCount = 0;
+var danmakuActiveSet = []; /* 跟踪当前活跃弹幕数量 */
+var DANMAKU_MAX_ACTIVE = 20; /* 两侧总计最多同时 20 条 */
+
+/* 创建一条弹幕 */
+function createDanmaku(side, text) {
+  var container = document.querySelector(".danmaku-" + side);
+  if (!container) return;
+
+  /* 控制密度：超过上限则跳过 */
+  danmakuActiveSet = danmakuActiveSet.filter(function(el) {
+    return el.parentNode !== null;
+  });
+  if (danmakuActiveSet.length >= DANMAKU_MAX_ACTIVE) return;
+
+  var el = document.createElement("span");
+  el.className = "danmaku-text";
+  el.textContent = text;
+
+  /* 随机字号 16-26px */
+  var fontSize = (Math.random() * 10 + 16).toFixed(0) + "px";
+
+  /* 随机姿态：横、竖、各种斜角 */
+  var rotations = [0, 90, 25, -25, 38, -38, 50, -50, 15, -15, 0, 0];
+  var rotate = rotations[Math.floor(Math.random() * rotations.length)];
+
+  /* 停留时长 2.5-4.2 秒 */
+  var duration = (Math.random() * 1.7 + 2.5).toFixed(2);
+
+  /* 随机颜色 */
+  var color = danmakuColors[Math.floor(Math.random() * danmakuColors.length)];
+
+  /* 随机透明度层次 0.7-1.0 */
+  var opacity = (Math.random() * 0.3 + 0.7).toFixed(2);
+
+  /* 随机位置 — 避免边缘裁切 */
+  var topPct = (Math.random() * 75 + 8).toFixed(1);
+  var leftPct = (Math.random() * 72 + 6).toFixed(1);
+
+  el.style.fontSize = fontSize;
+  el.style.color = color;
+  el.style.opacity = opacity;
+  el.style.top = topPct + "%";
+  el.style.left = leftPct + "%";
+  el.style.setProperty("--dm-rotate", rotate + "deg");
+  el.style.setProperty("--dm-duration", duration + "s");
+
+  container.appendChild(el);
+  danmakuActiveSet.push(el);
+  danmakuCount++;
+
+  /* 动画结束后移除 DOM 元素 */
+  var durationMs = parseFloat(duration) * 1000;
+  setTimeout(function() {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }, durationMs + 200);
+}
+
+/* 随机生成一条常规弹幕 */
+function spawnRandomDanmaku() {
+  var side = Math.random() > 0.5 ? "left" : "right";
+  var text = danmakuPhrases[Math.floor(Math.random() * danmakuPhrases.length)];
+  createDanmaku(side, text);
+}
+
+/* 保障弹幕："霞霞上岸" 一定出现 */
+function spawnGuaranteeDanmaku() {
+  var side = Math.random() > 0.5 ? "left" : "right";
+  /* 增加左侧出现概率，让霞霞上岸更显眼 */
+  createDanmaku(side, "霞霞上岸");
+}
+
+/* 启动弹幕系统 */
+function startDanmaku() {
+  /* 随机间隔 1.8-4.5 秒生成一条弹幕 */
+  function scheduleRandom() {
+    var delay = Math.random() * 400 + 300; /* 0.3-0.7 秒 */
+    danmakuSpawnTimer = setTimeout(function() {
+      spawnRandomDanmaku();
+      scheduleRandom();
+    }, delay);
+  }
+  scheduleRandom();
+
+  /* 保障机制：每 25 秒必定出现 "霞霞上岸" */
+  danmakuGuaranteeTimer = setInterval(function() {
+    spawnGuaranteeDanmaku();
+  }, 15000);
+
+  /* 初始 3 秒后先来一条 "霞霞上岸" */
+  setTimeout(function() { spawnGuaranteeDanmaku(); }, 3000);
+}
+
+startDanmaku();
+
+</script>
+</body>
+</html>
